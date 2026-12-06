@@ -1,0 +1,989 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eef1ff">
+<title>Vinget Split — общие расходы</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --ink:#20283d;
+  --muted:#8790a5;
+  --blue:#6380e9;
+  --line:#e4e8f1;
+  --green:#16865c;
+  --red:#c64e5a;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  color:var(--ink);
+  font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;
+  background:
+    radial-gradient(circle at 8% 12%,#e2ebff,transparent 35%),
+    radial-gradient(circle at 95% 35%,#f0e5ff,transparent 32%),
+    #f2f4ff;
+  min-height:100vh;
+}
+.wrap { width:min(920px,100%); margin:auto; padding:24px 18px 55px; }
+.top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:10px 0 42px; }
+.brand { display:flex; align-items:center; gap:14px; }
+.logo {
+  width:60px;height:60px;border-radius:20px;
+  background:linear-gradient(140deg,#83a4ff,#6276e4);
+  display:grid;place-items:center;color:white;font-size:34px;
+}
+.brand h1 { font-size:27px;line-height:1.1;margin:0; }
+.brand p { margin:6px 0 0;color:var(--muted); }
+.status { background:#ffffffc9;border-radius:30px;padding:10px 15px;color:var(--muted);font-size:13px; }
+.hero { text-align:center;margin:0 auto 34px;max-width:720px; }
+.eyebrow { display:inline-block;border-radius:30px;background:#e8edff;color:#5575dc;padding:8px 17px;font-weight:700;font-size:13px; }
+.hero h2 { font-size:clamp(35px,7vw,62px);line-height:1.08;letter-spacing:-.045em;margin:28px 0 18px; }
+.hero p { font-size:clamp(17px,3vw,23px);color:var(--muted);margin:0; }
+.panel {
+  background:#ffffffdf;border:1px solid white;border-radius:28px;
+  padding:clamp(20px,5vw,38px);box-shadow:0 18px 60px #39466a0c;margin:18px 0;
+}
+.panel h3 { font-size:24px;margin:0 0 22px;display:flex;gap:12px;align-items:center; }
+.emoji { width:48px;height:48px;border-radius:16px;background:#edf1ff;display:grid;place-items:center; }
+label { display:block;color:#737e95;font-weight:600;margin:17px 0 8px; }
+input,select {
+  width:100%;padding:16px 17px;border:1px solid var(--line);border-radius:16px;
+  background:white;color:var(--ink);font:inherit;outline:none;
+}
+input:focus,select:focus { border-color:#8298ef;box-shadow:0 0 0 3px #8298ef22; }
+button {
+  border:0;border-radius:15px;padding:14px 18px;font:inherit;font-weight:650;
+  cursor:pointer;background:#edf0fb;color:var(--ink);
+}
+button.primary {
+  background:linear-gradient(110deg,#7898f5,#6276e5);color:white;
+  box-shadow:0 12px 26px #6c83e833;
+}
+button:disabled { opacity:.55;cursor:wait; }
+.wide { width:100%;margin-top:20px; }
+.splitline { border:0;border-top:1px solid var(--line);margin:27px 0; }
+.muted { color:var(--muted); }
+.small { font-size:13px; }
+.row { display:flex;gap:10px;align-items:center; }
+.row>* { flex:1;min-width:0; }
+.hidden { display:none!important; }
+.error {
+  color:var(--red);background:#fff0f1;padding:12px 15px;
+  border-radius:13px;margin-top:14px;white-space:pre-wrap;
+}
+.roomhead { display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap; }
+.roomhead h2 { margin:0;font-size:29px; }
+.code { font-weight:800;letter-spacing:.1em;background:#edf1ff;padding:8px 12px;border-radius:12px;overflow-wrap:anywhere; }
+.tabs { display:flex;gap:8px;flex-wrap:wrap;margin:23px 0; }
+.tabs button.active { background:#647ee8;color:white; }
+.list { display:grid;gap:10px; }
+.item {
+  background:white;border:1px solid var(--line);padding:13px 15px;
+  border-radius:15px;display:flex;justify-content:space-between;gap:12px;align-items:center;
+}
+.item small { display:block;color:var(--muted); }
+.amount { font-weight:800;white-space:nowrap; }
+.positive { color:var(--green); }
+.negative { color:var(--red); }
+.fieldgrid { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+.checks { display:flex;gap:8px;flex-wrap:wrap;margin-top:8px; }
+.check {
+  display:flex;align-items:center;gap:6px;background:#f1f3fb;
+  padding:8px 10px;border-radius:12px;font-size:14px;margin:0;
+}
+.check input { width:auto; }
+.actions { display:flex;gap:9px;flex-wrap:wrap;margin-top:15px; }
+.actions button { flex:1; }
+.empty { text-align:center;padding:22px;color:var(--muted); }
+.foot { text-align:center;color:#98a0b2;font-size:12px;margin-top:24px; }
+@media(max-width:560px) {
+  .wrap { padding:17px 13px 40px; }
+  .brand h1 { font-size:23px; }
+  .logo { width:53px;height:53px; }
+  .fieldgrid { grid-template-columns:1fr; }
+  .status { max-width:135px; }
+}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">✳</div>
+    <div>
+      <h1>vinget split</h1>
+      <p>Shared expenses, made simple</p>
+    </div>
+  </div>
+  <div class="status" id="status">● Запуск приложения…</div>
+</header>
+
+<section id="home">
+  <div class="hero">
+    <span class="eyebrow">✨ SMART EXPENSE SPLITTER</span>
+    <h2>Делить легко.<br>Отдыхать вместе.</h2>
+    <p>Добавляйте чеки, приглашайте друзей и узнавайте, кто кому сколько должен.</p>
+  </div>
+
+  <div class="panel">
+    <h3><span class="emoji">🚀</span> Новая комната расчётов</h3>
+
+    <label for="profileName">Ваше имя</label>
+    <input id="profileName" maxlength="60" placeholder="Например, Артём">
+
+    <label for="roomTitle">Название события / поездки</label>
+    <input id="roomTitle" maxlength="100" placeholder="Шашлыки на выходных">
+
+    <label for="currency">Валюта</label>
+    <select id="currency">
+      <option value="RUB">₽ — RUB</option>
+      <option value="EUR">€ — EUR</option>
+      <option value="USD">$ — USD</option>
+      <option value="GBP">£ — GBP</option>
+      <option value="PLN">zł — PLN</option>
+      <option value="KZT">₸ — KZT</option>
+      <option value="UAH">₴ — UAH</option>
+      <option value="TRY">₺ — TRY</option>
+      <option value="GEL">₾ — GEL</option>
+      <option value="AMD">֏ — AMD</option>
+    </select>
+
+    <button class="primary wide" id="createBtn">✨ Создать комнату расчётов</button>
+
+    <hr class="splitline">
+
+    <label for="joinCode">Код комнаты</label>
+    <div class="row">
+      <input id="joinCode" maxlength="24" placeholder="Код приглашения">
+      <button id="joinBtn">Войти</button>
+    </div>
+
+    <div id="homeError"></div>
+
+    <p class="muted small">
+      Ваш профиль привязан к секретному ключу на этом устройстве.
+      Не очищайте данные браузера и не передавайте этот ключ другим людям.
+    </p>
+  </div>
+</section>
+
+<section id="roomView" class="hidden">
+  <div class="panel">
+
+    <div class="roomhead">
+      <div>
+        <div class="muted small">КОМНАТА РАСЧЁТОВ</div>
+        <h2 id="roomTitleView"></h2>
+      </div>
+      <div>
+        <div class="muted small">КОД ДЛЯ ДРУЗЕЙ</div>
+        <div class="code" id="roomCodeView"></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="copyInvite">Скопировать приглашение</button>
+      <button id="leaveBtn">На главную</button>
+    </div>
+
+    <div class="tabs">
+      <button class="active" data-tab="expenses">Расходы</button>
+      <button data-tab="people">Участники</button>
+      <button data-tab="balances">Итоги и переводы</button>
+    </div>
+
+    <div id="tab-expenses">
+      <h3>Добавить расход</h3>
+
+      <label for="expenseTitle">Что оплатили</label>
+      <input id="expenseTitle" maxlength="100" placeholder="Продукты, такси, ужин…">
+
+      <div class="fieldgrid">
+        <div>
+          <label for="expenseAmount">Сумма</label>
+          <input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="0.00">
+        </div>
+        <div>
+          <label for="expensePayer">Кто оплатил</label>
+          <select id="expensePayer"></select>
+        </div>
+      </div>
+
+      <label>Разделить между</label>
+      <div class="checks" id="splitChecks"></div>
+
+      <button class="primary wide" id="addExpense">Добавить расход</button>
+
+      <hr class="splitline">
+      <h3>Все расходы</h3>
+      <div id="expenseList" class="list"></div>
+    </div>
+
+    <div id="tab-people" class="hidden">
+      <h3>Участники</h3>
+      <div id="peopleList" class="list"></div>
+
+      <label for="newPerson">Добавить участника вручную</label>
+      <div class="row">
+        <input id="newPerson" maxlength="60" placeholder="Имя участника">
+        <button id="addPerson">Добавить</button>
+      </div>
+
+      <p class="muted small">
+        Добавленный вручную участник участвует в расчётах.
+        Чтобы получить доступ к комнате, ему нужно самостоятельно открыть приглашение.
+      </p>
+    </div>
+
+    <div id="tab-balances" class="hidden">
+      <h3>Балансы</h3>
+      <div id="balanceList" class="list"></div>
+
+      <hr class="splitline">
+      <h3>Минимум переводов</h3>
+      <div id="transferList" class="list"></div>
+
+      <button id="copyReport" class="primary wide">Скопировать отчёт</button>
+    </div>
+
+    <div id="roomError"></div>
+    <p class="foot">Синхронизация обновляется автоматически каждые 4 секунды.</p>
+  </div>
+</section>
+
+</div>
+
+<script>
+/* =========================================================
+   НАСТРОЙКИ SUPABASE
+   Вставь URL и anon/public key своего проекта.
+   ========================================================= */
+
+const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+/* =========================================================
+   ИНИЦИАЛИЗАЦИЯ
+   Здесь намеренно нет supabase.auth и методов Auth.
+   ========================================================= */
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+const TOKEN_KEY = "vs_client_secret_v1";
+const NAME_KEY = "vs_display_name_v1";
+
+let token = localStorage.getItem(TOKEN_KEY);
+
+if (!token) {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  token = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+let room = null;
+let currentTab = "expenses";
+let pollHandle = null;
+let pollBusy = false;
+let saveQueue = Promise.resolve();
+let revision = 0;
+let savedRevision = 0;
+
+$("profileName").value = localStorage.getItem(NAME_KEY) || "";
+$("status").textContent = "● Собственный профиль";
+
+/* =========================================================
+   ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+   ========================================================= */
+
+function setStatus(text) {
+  $("status").textContent = text;
+}
+
+function showError(id, message) {
+  const container = $(id);
+  container.replaceChildren();
+
+  if (message) {
+    const div = document.createElement("div");
+    div.className = "error";
+    div.textContent = message;
+    container.appendChild(div);
+  }
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function profileName() {
+  return $("profileName").value.trim()
+    || localStorage.getItem(NAME_KEY)
+    || "";
+}
+
+function money(cents) {
+  return (cents / 100).toLocaleString("ru-RU", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }) + " " + (room?.currency || "RUB");
+}
+
+async function rpc(name, args) {
+  const { data, error } = await db.rpc(name, args);
+
+  if (error) {
+    throw new Error(error.message || "Ошибка запроса к серверу");
+  }
+
+  return data;
+}
+
+async function ensureProfile() {
+  const name = profileName();
+
+  if (!name) {
+    throw new Error("Сначала введи своё имя.");
+  }
+
+  localStorage.setItem(NAME_KEY, name);
+
+  await rpc("vs_register_profile", {
+    p_token: token,
+    p_display_name: name
+  });
+}
+
+function setBusy(button, busy, label) {
+  button.disabled = busy;
+
+  if (busy) {
+    button.dataset.oldText = button.textContent;
+    button.textContent = label || "Подождите…";
+  } else {
+    button.textContent = button.dataset.oldText || button.textContent;
+    delete button.dataset.oldText;
+  }
+}
+
+/* =========================================================
+   СОЗДАНИЕ КОМНАТЫ
+   ========================================================= */
+
+async function createRoom() {
+  const button = $("createBtn");
+
+  setBusy(button, true, "Создаём комнату…");
+  showError("homeError", "");
+
+  try {
+    await ensureProfile();
+
+    const data = await rpc("vs_create_room", {
+      p_token: token,
+      p_title: $("roomTitle").value.trim() || "Новая поездка",
+      p_currency: $("currency").value
+    });
+
+    history.pushState(
+      { room: data.room.code },
+      "",
+      "#" + data.room.code
+    );
+
+    openRoom(data.room);
+
+  } catch (error) {
+    showError("homeError", error.message);
+  } finally {
+    setBusy(button, false);
+  }
+}
+
+/* =========================================================
+   ВХОД В КОМНАТУ
+   ========================================================= */
+
+async function joinRoom(code) {
+  const button = $("joinBtn");
+
+  setBusy(button, true, "Входим…");
+  showError("homeError", "");
+
+  try {
+    await ensureProfile();
+
+    const data = await rpc("vs_join_room", {
+      p_token: token,
+      p_code: code.trim().toUpperCase()
+    });
+
+    history.pushState(
+      { room: data.code },
+      "",
+      "#" + data.code
+    );
+
+    openRoom(data);
+
+  } catch (error) {
+    showError("homeError", error.message);
+  } finally {
+    setBusy(button, false);
+  }
+}
+
+/* =========================================================
+   ОТКРЫТИЕ И ЗАКРЫТИЕ КОМНАТЫ
+   ========================================================= */
+
+function openRoom(data) {
+  room = data;
+  revision = 0;
+  savedRevision = 0;
+
+  $("home").classList.add("hidden");
+  $("roomView").classList.remove("hidden");
+
+  $("roomTitleView").textContent = room.title;
+  $("roomCodeView").textContent = room.code;
+
+  render();
+  startPolling();
+
+  setStatus("● Комната открыта");
+}
+
+function leaveRoom() {
+  stopPolling();
+
+  room = null;
+
+  $("roomView").classList.add("hidden");
+  $("home").classList.remove("hidden");
+
+  history.pushState({}, "", location.pathname);
+
+  setStatus("● Собственный профиль");
+}
+
+/* =========================================================
+   АВТОМАТИЧЕСКАЯ СИНХРОНИЗАЦИЯ
+   ========================================================= */
+
+function startPolling() {
+  stopPolling();
+
+  pollHandle = setInterval(async () => {
+    if (!room || pollBusy || savedRevision !== revision) return;
+
+    pollBusy = true;
+
+    try {
+      const fresh = await rpc("vs_get_room", {
+        p_token: token,
+        p_code: room.code
+      });
+
+      if (fresh && fresh.updated_at !== room.updated_at) {
+        room = fresh;
+        render();
+        setStatus("● Данные обновлены");
+      }
+
+    } catch (error) {
+      setStatus("● Ошибка синхронизации");
+    } finally {
+      pollBusy = false;
+    }
+
+  }, 4000);
+}
+
+function stopPolling() {
+  if (pollHandle) {
+    clearInterval(pollHandle);
+  }
+
+  pollHandle = null;
+}
+
+/* =========================================================
+   СОХРАНЕНИЕ
+   Последовательная очередь не даёт быстрым изменениям
+   перезаписать друг друга устаревшими данными.
+   ========================================================= */
+
+function persist() {
+  if (!room) return Promise.resolve();
+
+  revision++;
+
+  const targetRevision = revision;
+
+  saveQueue = saveQueue.then(async () => {
+    while (savedRevision < revision) {
+      const sendingRevision = revision;
+
+      const snapshot = {
+        title: room.title,
+        currency: room.currency,
+        participants: structuredClone(room.participants),
+        expenses: structuredClone(room.expenses)
+      };
+
+      try {
+        const updated = await rpc("vs_update_room", {
+          p_token: token,
+          p_code: room.code,
+          p_title: snapshot.title,
+          p_currency: snapshot.currency,
+          p_participants: snapshot.participants,
+          p_expenses: snapshot.expenses
+        });
+
+        savedRevision = sendingRevision;
+
+        if (revision === sendingRevision) {
+          room = updated;
+          render();
+        }
+
+        showError("roomError", "");
+        setStatus("● Сохранено");
+
+      } catch (error) {
+        showError("roomError", error.message);
+        setStatus("● Ошибка сохранения");
+        throw error;
+      }
+    }
+  });
+
+  return saveQueue;
+}
+
+/* =========================================================
+   ОТРИСОВКА
+   ========================================================= */
+
+function updateSplitList() {
+  const previous = new Map();
+
+  $("splitChecks").querySelectorAll("input").forEach(input => {
+    previous.set(input.value, input.checked);
+  });
+
+  $("splitChecks").innerHTML = room.participants.map(person => {
+    const checked = previous.has(person.id)
+      ? previous.get(person.id)
+      : true;
+
+    return `
+      <label class="check">
+        <input type="checkbox"
+          value="${escapeHtml(person.id)}"
+          ${checked ? "checked" : ""}>
+        ${escapeHtml(person.name)}
+      </label>
+    `;
+  }).join("");
+}
+
+function render() {
+  if (!room) return;
+
+  $("roomTitleView").textContent = room.title;
+  $("roomCodeView").textContent = room.code;
+
+  $("peopleList").innerHTML = room.participants.map((person, index) => `
+    <div class="item">
+      <span>${escapeHtml(person.name)}</span>
+      <small>${index === 0 ? "Создатель" : "Участник"}</small>
+    </div>
+  `).join("") || '<div class="empty">Пока никого нет</div>';
+
+  const previousPayer = $("expensePayer").value;
+
+  $("expensePayer").innerHTML = room.participants.map(person => `
+    <option value="${escapeHtml(person.id)}">
+      ${escapeHtml(person.name)}
+    </option>
+  `).join("");
+
+  if (room.participants.some(p => p.id === previousPayer)) {
+    $("expensePayer").value = previousPayer;
+  }
+
+  updateSplitList();
+
+  $("expenseList").innerHTML = room.expenses
+    .slice()
+    .reverse()
+    .map(expense => {
+      const payer = room.participants.find(
+        p => p.id === expense.payerId
+      )?.name || "Удалённый участник";
+
+      return `
+        <div class="item">
+          <div>
+            <strong>${escapeHtml(expense.title)}</strong>
+            <small>${escapeHtml(payer)} · ${escapeHtml(expense.date || "")}</small>
+          </div>
+          <span class="amount">${money(expense.amount)}</span>
+        </div>
+      `;
+    }).join("") || '<div class="empty">Расходов пока нет — добавьте первый чек</div>';
+
+  renderBalances();
+
+  document.querySelectorAll("[data-tab]").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.tab === currentTab
+    );
+  });
+
+  ["expenses", "people", "balances"].forEach(tab => {
+    $("tab-" + tab).classList.toggle(
+      "hidden",
+      tab !== currentTab
+    );
+  });
+}
+
+/* =========================================================
+   РАСЧЁТ БАЛАНСОВ
+   ========================================================= */
+
+function calculateBalances() {
+  const balances = new Map(
+    room.participants.map(person => [person.id, 0])
+  );
+
+  for (const expense of room.expenses) {
+    const shares = expense.splitWith || [];
+
+    if (!shares.length) continue;
+
+    balances.set(
+      expense.payerId,
+      (balances.get(expense.payerId) || 0) + expense.amount
+    );
+
+    const base = Math.floor(expense.amount / shares.length);
+    const remainder = expense.amount % shares.length;
+
+    shares.forEach((id, index) => {
+      const share = base + (index < remainder ? 1 : 0);
+
+      balances.set(
+        id,
+        (balances.get(id) || 0) - share
+      );
+    });
+  }
+
+  return balances;
+}
+
+function calculateTransfers(balances) {
+  const creditors = [];
+  const debtors = [];
+
+  for (const person of room.participants) {
+    const value = balances.get(person.id) || 0;
+
+    if (value > 0) {
+      creditors.push({
+        id: person.id,
+        name: person.name,
+        value
+      });
+    }
+
+    if (value < 0) {
+      debtors.push({
+        id: person.id,
+        name: person.name,
+        value: -value
+      });
+    }
+  }
+
+  const transfers = [];
+  let i = 0;
+  let j = 0;
+
+  while (i < debtors.length && j < creditors.length) {
+    const amount = Math.min(
+      debtors[i].value,
+      creditors[j].value
+    );
+
+    transfers.push({
+      from: debtors[i].name,
+      to: creditors[j].name,
+      amount
+    });
+
+    debtors[i].value -= amount;
+    creditors[j].value -= amount;
+
+    if (debtors[i].value === 0) i++;
+    if (creditors[j].value === 0) j++;
+  }
+
+  return transfers;
+}
+
+function renderBalances() {
+  const balances = calculateBalances();
+
+  $("balanceList").innerHTML = room.participants.map(person => {
+    const value = balances.get(person.id) || 0;
+
+    return `
+      <div class="item">
+        <span>${escapeHtml(person.name)}</span>
+        <span class="amount ${value >= 0 ? "positive" : "negative"}">
+          ${value >= 0 ? "+" : ""}${money(value)}
+        </span>
+      </div>
+    `;
+  }).join("");
+
+  const transfers = calculateTransfers(balances);
+
+  $("transferList").innerHTML = transfers.map(transfer => `
+    <div class="item">
+      <span>
+        ${escapeHtml(transfer.from)}
+        →
+        ${escapeHtml(transfer.to)}
+      </span>
+      <span class="amount">${money(transfer.amount)}</span>
+    </div>
+  `).join("") || '<div class="empty">Все рассчитались! 🎉</div>';
+}
+
+/* =========================================================
+   ДОБАВЛЕНИЕ РАСХОДА
+   ========================================================= */
+
+async function addExpense() {
+  showError("roomError", "");
+
+  const title = $("expenseTitle").value.trim();
+  const amount = Number($("expenseAmount").value);
+
+  const splitWith = [
+    ...$("splitChecks").querySelectorAll("input:checked")
+  ].map(input => input.value);
+
+  if (!title || !Number.isFinite(amount) || amount <= 0) {
+    showError("roomError", "Укажите название и корректную сумму.");
+    return;
+  }
+
+  if (!splitWith.length) {
+    showError("roomError", "Выберите участников для деления.");
+    return;
+  }
+
+  const cents = Math.round(amount * 100);
+
+  if (cents <= 0 || cents > 10000000000) {
+    showError("roomError", "Сумма слишком большая или некорректная.");
+    return;
+  }
+
+  room.expenses.push({
+    id: crypto.randomUUID(),
+    title,
+    amount: cents,
+    payerId: $("expensePayer").value,
+    splitWith,
+    date: new Date().toLocaleString("ru-RU")
+  });
+
+  $("expenseTitle").value = "";
+  $("expenseAmount").value = "";
+
+  render();
+
+  try {
+    await persist();
+  } catch (_) {
+    // Ошибка уже показана в интерфейсе.
+  }
+}
+
+/* =========================================================
+   ДОБАВЛЕНИЕ УЧАСТНИКА
+   ========================================================= */
+
+async function addPerson() {
+  const name = $("newPerson").value.trim();
+
+  if (!name) return;
+
+  if (room.participants.some(
+    person => person.name.toLowerCase() === name.toLowerCase()
+  )) {
+    showError("roomError", "Участник с таким именем уже есть.");
+    return;
+  }
+
+  room.participants.push({
+    id: crypto.randomUUID(),
+    name
+  });
+
+  $("newPerson").value = "";
+
+  render();
+
+  try {
+    await persist();
+  } catch (_) {
+    // Ошибка уже показана.
+  }
+}
+
+/* =========================================================
+   ТЕКСТ ОТЧЁТА
+   ========================================================= */
+
+function reportText() {
+  const balances = calculateBalances();
+  const transfers = calculateTransfers(balances);
+
+  const lines = [
+    room.title + " (" + room.code + ")",
+    "",
+    "РАСХОДЫ:"
+  ];
+
+  for (const expense of room.expenses) {
+    const payer = room.participants.find(
+      p => p.id === expense.payerId
+    )?.name || "?";
+
+    lines.push(
+      `${expense.title}: ${money(expense.amount)} — оплатил ${payer}`
+    );
+  }
+
+  lines.push("", "БАЛАНСЫ:");
+
+  for (const person of room.participants) {
+    const value = balances.get(person.id) || 0;
+
+    lines.push(
+      `${person.name}: ${value >= 0 ? "+" : ""}${money(value)}`
+    );
+  }
+
+  lines.push("", "ПЕРЕВОДЫ:");
+
+  if (!transfers.length) {
+    lines.push("Все рассчитались!");
+  } else {
+    for (const transfer of transfers) {
+      lines.push(
+        `${transfer.from} → ${transfer.to}: ${money(transfer.amount)}`
+      );
+    }
+  }
+
+  return lines.join("\n");
+}
+
+/* =========================================================
+   КНОПКИ И СОБЫТИЯ
+   ========================================================= */
+
+$("createBtn").addEventListener("click", createRoom);
+
+$("joinBtn").addEventListener("click", () => {
+  joinRoom($("joinCode").value);
+});
+
+$("joinCode").addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    joinRoom($("joinCode").value);
+  }
+});
+
+$("addExpense").addEventListener("click", addExpense);
+$("addPerson").addEventListener("click", addPerson);
+$("leaveBtn").addEventListener("click", leaveRoom);
+
+$("copyInvite").addEventListener("click", async () => {
+  if (!room) return;
+
+  const url = location.origin + location.pathname + "#" + room.code;
+
+  try {
+    await navigator.clipboard.writeText(
+      "Присоединяйся к комнате «" + room.title + "»: " + url
+    );
+
+    $("copyInvite").textContent = "Ссылка скопирована ✓";
+  } catch (error) {
+    showError("roomError", "Не удалось скопировать ссылку. Скопируйте адрес вручную.");
+  }
+});
+
+$("copyReport").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(reportText());
+    $("copyReport").textContent = "Отчёт скопирован ✓";
+  } catch (error) {
+    showError("roomError", "Не удалось скопировать отчёт.");
+  }
+});
+
+document.querySelectorAll("[data-tab]").forEach(button => {
+  button.addEventListener("click", () => {
+    currentTab = button.dataset.tab;
+    render();
+  });
+});
+
+$("profileName").addEventListener("change", () => {
+  localStorage.setItem(NAME_KEY, profileName());
+});
+
+window.addEventListener("load", () => {
+  const code = location.hash.slice(1);
+
+  if (code) {
+    $("joinCode").value = code;
+    joinRoom(code);
+  }
+});
+
+window.addEventListener("beforeunload", stopPolling);
+</script>
+</body>
+</html>
